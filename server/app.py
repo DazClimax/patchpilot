@@ -2122,6 +2122,9 @@ def _sign_ca_rollover_payload(payload: bytes) -> bytes:
 
 def _get_internal_ip() -> str:
     """Best-effort detection of the server's LAN IP address."""
+    _adv = __import__("os").environ.get("PATCHPILOT_ADVERTISE_IP", "").strip()
+    if _adv:
+        return _adv
     try:
         # Connect to a public DNS — doesn't actually send packets, just reveals the local IP
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
