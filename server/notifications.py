@@ -427,6 +427,7 @@ class NotificationManager:
         hostname = agent.get("hostname", agent.get("id", "unknown"))
         job_type = job.get("type", "unknown")
         job_id   = job.get("id", "?")
+        package_count = job.get("package_count", 0)
         output   = (job.get("output") or "")[:500]
         # Webhook (push) always fires regardless of email/telegram toggles
         self._webhook.send("job_failed", hostname, job_type)
@@ -434,7 +435,7 @@ class NotificationManager:
             return
         self._send(
             f"Job Failed: {hostname}",
-            f"Job #{job_id} ({job_type}) failed on {hostname}.\n\nOutput:\n{output}",
+            f"Job #{job_id} ({job_type}) failed on {hostname}. Packages patched: {package_count}.\n\nOutput:\n{output}",
             telegram=self._tg_notify_failures,
         )
 
@@ -444,8 +445,9 @@ class NotificationManager:
         hostname = agent.get("hostname", agent.get("id", "unknown"))
         job_type = job.get("type", "unknown")
         job_id   = job.get("id", "?")
+        package_count = job.get("package_count", 0)
         output   = (job.get("output") or "")[:500]
-        body = f"Job #{job_id} ({job_type}) completed on {hostname}."
+        body = f"Job #{job_id} ({job_type}) completed on {hostname}. Packages patched: {package_count}."
         if "CONFIG NOTICE" in output:
             body += "\n⚠ Config files were kept — review manually"
         # Success notifications go to Telegram only (if enabled), not email

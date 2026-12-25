@@ -34,6 +34,7 @@ from scheduler import (
     ping_connectivity_state,
     is_effectively_online,
     trigger_ping_check_for_agent,
+    load_schedules_from_db,
 )
 from notifications import notification_manager
 import metrics as metrics_module
@@ -1386,15 +1387,21 @@ async def job_result(
     if agent_row and job_row:
         hostname = agent_row["hostname"] or agent_id
         jtype = (job_row["type"] or "job").upper()
+        # Extract package count from params (the agent serializes them in the job params)
+        try:
+            params = json.loads(job_row["params"] or "{}")
+            package_count = len(params.get("packages", []))
+        except (json.JSONDecodeError, TypeError):
+            package_count = 0
         if status == "failed":
             notification_manager.notify_job_failed(
                 {"hostname": hostname, "id": agent_id},
-                {"id": job_id, "type": job_row["type"], "output": output},
+                {"id": job_id, "type": job_row["type"], "output": output, "package_count": package_count},
             )
         else:
             notification_manager.notify_job_success(
                 {"hostname": hostname, "id": agent_id},
-                {"id": job_id, "type": job_row["type"], "output": output},
+                {"id": job_id, "type": job_row["type"], "output": output, "package_count": package_count},
             )
     return {"status": "ok"}
 
