@@ -925,7 +925,7 @@ def _startup_app():
     _load_sessions_from_db()
     configure_timezone(get_scheduler_timezone())
     scheduler.start()
-    _load_schedules()
+    load_schedules_from_db()
     register_system_jobs()
     # If the port was changed, forward the old port → new port so agents reconnect
     if _LEGACY_PORT and _LEGACY_PORT != _SERVER_PORT:

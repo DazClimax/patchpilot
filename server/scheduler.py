@@ -407,6 +407,12 @@ def parse_cron_desc(cron: str) -> str:
 
 
 def load_schedules_from_db():
+    """Load scheduled jobs from DB. Called once from app.py startup after scheduler has been started.
+    Only the first process to acquire the scheduler lock will load schedules; additional processes
+    (e.g. the agent-port uvicorn worker) skip this."""
+    if not _try_acquire_scheduler_lock():
+        log.info("Scheduler: another process holds the lock — skipping schedule load")
+        return
     from db import db as get_db_ctx
 
     with get_db_ctx() as conn:
@@ -415,6 +421,7 @@ def load_schedules_from_db():
         ).fetchall()
     for row in rows:
         schedule_job(row["id"], row["name"], row["cron"], row["action"], row["target"])
+        log.info("Schedule #%s loaded: %s", row["id"], row["name"])
 
 
 def register_system_jobs():
